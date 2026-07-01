@@ -1,0 +1,15 @@
+node_modules/
+dist/
+build/
+.next/
+.cache/
+.env
+.env.*
+*.log
+*.tmp
+*.bak
+artifacts/
+runs/
+screenshots/
+test-results/
+
