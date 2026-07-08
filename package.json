@@ -2,6 +2,8 @@
   "name": "arnes-clonador-web",
   "version": "2.0.0",
   "description": "Arnés portable para clonar o inspirarse en webs con agentes de código: fases con gates, scripts deterministas y auditor independiente.",
+  "author": "inpulza",
+  "license": "UNLICENSED",
   "type": "module",
   "bin": { "arnes-clonador-web": "cli/cli.mjs" },
   "engines": { "node": ">=20" },

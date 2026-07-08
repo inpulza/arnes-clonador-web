@@ -2,3 +2,6 @@ node_modules/
 _arnes*/
 *.tmp
 .eval-run/
+.env
+.env.*
+*.log
