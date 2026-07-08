@@ -70,8 +70,13 @@ function init() {
   copiarVendor(false);
   for (const d of ['captura', 'spec', 'verify/casos']) mkdirSync(join(st, d), { recursive: true });
   const cfg = JSON.parse(readFileSync(join(PKG, 'plantillas', 'config.json'), 'utf8'));
+  const rutaCfg = join(st, 'config.json');
+  if (existsSync(rutaCfg)) {
+    try { Object.assign(cfg, JSON.parse(readFileSync(rutaCfg, 'utf8'))); }
+    catch { console.log('AVISO config.json previo corrupto — se regenera desde plantilla'); }
+  }
   Object.assign(cfg, { TARGET_URL: url, MODO: modo, STACK: stack, VIEWPORTS: viewports });
-  writeFileSync(join(st, 'config.json'), JSON.stringify(cfg, null, 2));
+  writeFileSync(rutaCfg, JSON.stringify(cfg, null, 2));
   for (const f of ['LEDGER.md', 'BITACORA.md', 'DECISIONES.md'])
     if (!existsSync(join(st, f))) cpSync(join(PKG, 'plantillas', f), join(st, f));
   console.log('PASS _arnes/ creado');
@@ -82,7 +87,11 @@ function init() {
     execSync('npm install --save-dev playwright pixelmatch pngjs', { cwd: destino, stdio: 'inherit' });
     execSync('npx playwright install chromium', { cwd: destino, stdio: 'inherit' });
   }
-  doctor();
+  const fallos = doctor();
+  if (fallos) {
+    console.error(`\nInit terminó con ${fallos} problema(s) — corrígelos con los arreglos de arriba antes de empezar.`);
+    process.exit(1);
+  }
   console.log('\nSiguiente paso: abre tu agente y dile: "Continúa el clonado según el arnés (lee arnes/SKILL.md)."');
 }
 
