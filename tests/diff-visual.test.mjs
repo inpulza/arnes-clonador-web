@@ -48,8 +48,11 @@ test('dimensiones distintas → rellena con blanco y lo anota en el json', () =>
   const dir = mkdtempSync(join(tmpdir(), 'diff-'));
   png(join(dir, 'a.png'), 100, 100, [10, 20, 30]);
   png(join(dir, 'b.png'), 100, 90, [10, 20, 30]);
-  correr([join(dir, 'a.png'), join(dir, 'b.png'), '--umbral=99', `--json=${join(dir, 'r.json')}`]);
-  assert.match(JSON.parse(readFileSync(join(dir, 'r.json'), 'utf8')).nota, /dimensiones distintas/);
+  const r = correr([join(dir, 'a.png'), join(dir, 'b.png'), '--umbral=99', `--json=${join(dir, 'r.json')}`]);
+  assert.equal(r.code, 0, r.out);
+  const json = JSON.parse(readFileSync(join(dir, 'r.json'), 'utf8'));
+  assert.match(json.nota, /dimensiones distintas/);
+  assert.equal(json.veredicto, 'PASS');
 });
 
 test('sin argumentos → exit 2 con uso', () => {
