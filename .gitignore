@@ -1,15 +1,4 @@
 node_modules/
-dist/
-build/
-.next/
-.cache/
-.env
-.env.*
-*.log
+_arnes*/
 *.tmp
-*.bak
-artifacts/
-runs/
-screenshots/
-test-results/
-
+.eval-run/

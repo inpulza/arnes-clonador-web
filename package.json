@@ -1,0 +1,17 @@
+{
+  "name": "arnes-clonador-web",
+  "version": "2.0.0",
+  "description": "Arnés portable para clonar o inspirarse en webs con agentes de código: fases con gates, scripts deterministas y auditor independiente.",
+  "type": "module",
+  "bin": { "arnes-clonador-web": "cli/cli.mjs" },
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "eval": "node evals/correr-eval.mjs"
+  },
+  "dependencies": {
+    "pixelmatch": "^6.0.0",
+    "pngjs": "^7.0.0",
+    "playwright": "^1.50.0"
+  }
+}
