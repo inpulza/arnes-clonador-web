@@ -5,6 +5,9 @@ APROBADO_SPECS: no
 
 Estados: ⬜ pendiente | 🔧 en construcción | 🔎 en verificación | ✅ verificada (solo el auditor) | ⛔ bloqueada (decide humano)
 Rutas: `spec` relativa a `_arnes/`; `codigo` relativa a la raíz del proyecto.
+IDs: solo minúsculas, números y guiones (`hero`, `faq-top`). Mayúsculas o `_` hacen que la fila NO se lea.
+Toda fila necesita sus 7 barras `|` (una al final también) o NO se lee.
 
 | id | seccion | estado | spec | codigo | evidencia |
 |----|---------|--------|------|--------|-----------|
+<!-- ejemplo de fila (bórralo al añadir la primera real): | hero | Hero principal | ⬜ | spec/hero.md | - | - | -->
