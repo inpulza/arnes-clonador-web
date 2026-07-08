@@ -55,12 +55,14 @@ arnes-clonador-web/                  ← nombre CLI-friendly del repo en GitHub
 │   ├── extract-section.mjs          ← geometría/estilos de UN selector (fusión corregida de 01/02/03)
 │   ├── extract-tokens.mjs           ← → design-tokens.json
 │   ├── diff-visual.mjs              ← pixelmatch con umbral → PASS/FAIL + % + imagen diff
-│   └── gate.mjs                     ← valida artefactos de fase N antes de permitir N+1 (exit code)
+│   ├── gate.mjs                     ← valida artefactos de fase N antes de permitir N+1 (exit code)
+│   └── harvest.mjs                  ← agrega ciclos.jsonl → resumen de patrones de fallo (fase 05)
 ├── plantillas/
 │   ├── LEDGER.md, BITACORA.md, DECISIONES.md, config.json
 │   ├── spec-de-seccion.md
 │   ├── prompt-auditor.md            ← convierte una sesión fresca en el auditor independiente
 │   ├── audit-report.md, qa-signal.md, handoff.md
+│   ├── caso-de-estudio.md           ← para QA_BLOCKED resueltos por humano
 │   └── adaptadores/                 ← CLAUDE.md, AGENTS.md, GEMINI.md, .cursorrules, .windsurf
 ├── referencias/
 │   ├── INDEX.md                     ← tabla "síntoma → archivo"
@@ -108,6 +110,8 @@ Tres comandos (`npx github:inpulza/arnes-clonador-web <cmd>`; publicable a npm m
 ├── captura/         ← ground truth congelada del original
 ├── spec/            ← un spec por sección + design-tokens.json
 └── verify/          ← diffs, reportes de auditoría, evidencia QA
+    ├── ciclos.jsonl ← telemetría append-only: una línea por ciclo de auditoría (§9bis)
+    └── casos/       ← casos de estudio de QA_BLOCKED resueltos por humano
 ```
 
 **Protocolo de retomada** (mata el problema de las 7 versiones de "Process"): toda sesión nueva lee `config.json` + `LEDGER.md` + últimas 20 líneas de `BITACORA.md`, toma la siguiente sección no-✅ y continúa. Prohibido construir una sección ya ✅ — el reuse-first deja de ser consejo y pasa a ser estado verificable.
@@ -124,7 +128,7 @@ Tres comandos (`npx github:inpulza/arnes-clonador-web <cmd>`; publicable a npm m
 | — | **CHECKPOINT HUMANO** | Jordan aprueba specs | marca de aprobación en LEDGER |
 | 03 Build | constructor | componentes, sección por sección | build compila; sección registrada 🔎 en LEDGER |
 | 04 Verify | **auditor independiente** + diff-visual.mjs | audit-report + veredicto | diff < umbral por viewport; existe `AUDIT_PASS` firmado por auditor |
-| 05 Close | constructor | learnings, biblioteca, registro | LEDGER sin 🔧/🔎; entrada en LEARNINGS.md |
+| 05 Close | constructor + harvest.mjs | resumen-ciclos, learnings, biblioteca | LEDGER sin 🔧/🔎; existe resumen-ciclos.md; todo ⛔ resuelto tiene su caso de estudio |
 
 - Umbral inicial de diff visual: 3% por viewport (configurable en config.json; se calibra con el eval golden).
 - Fan-out: cada sección es una tarea autocontenida ("construye SOLO la sección X usando su spec + design-tokens.json, luego corre el verificador"). En herramientas con subagentes puede paralelizarse; el arnés NO depende del paralelismo.
@@ -153,6 +157,28 @@ MCPs de navegador (Chrome DevTools, Playwright MCP, etc.): documentados en `fase
 - Estrictez calibrada: reportar SOLO desviaciones de fidelidad contra spec/original, con métrica; prohibido opinar sobre preferencias (evita ruido y sobre-ingeniería en modelos débiles).
 - Stopping: máx 2 ciclos auditoría→fix→reauditoría (ref-09); al segundo fallo, ⛔ `QA_BLOCKED` + decisión humana.
 
+## 9bis. Telemetría de ciclos QA — el arnés se documenta a sí mismo
+
+Todo ciclo constructor→auditor deja rastro estructurado y minable, no solo prosa. Es la materia prima de las mejoras del arnés.
+
+**`_arnes/verify/ciclos.jsonl`** (append-only, una línea JSON por ciclo de auditoría):
+
+```json
+{"seccion": "hero", "intento": 1, "veredicto": "FAIL",
+ "fallos": [{"categoria": "espaciado", "detalle": "gap 24px vs 32px original"},
+            {"categoria": "variante-responsive", "detalle": "texto desktop en viewport 390"}],
+ "correccion": "gap-8 + copy mobile scopeado bajo 810px", "fecha": "2026-07-10"}
+{"seccion": "hero", "intento": 2, "veredicto": "PASS", "fallos": [], "fecha": "2026-07-10"}
+```
+
+- **Taxonomía fija de fallos** (vocabulario cerrado para que los patrones agreguen entre proyectos): `medida`, `espaciado`, `tipografia`, `color-token`, `overflow-mobile`, `variante-responsive`, `animacion-scroll`, `interaccion`, `asset-faltante`, `svg-roto`, `solapamiento`, `navegacion`, `otro` (con detalle obligatorio). Sembrada desde las 18 lecciones existentes; se extiende solo vía promoción de LEARNINGS.
+- Quién escribe: **el auditor**, como paso obligatorio de su checklist — la plantilla `audit-report.md` incluye la línea JSONL lista para copiar (un modelo débil solo rellena campos).
+- Los tres desenlaces quedan capturados: PASS a la primera (qué salió bien), FAIL→fix→PASS (qué falló y qué corrección funcionó — el patrón oro que quieres minar), y FAIL→FAIL→⛔ (dónde el arnés no alcanzó).
+
+**Casos QA_BLOCKED — la entrada del humano:** cuando Jordan resuelve un ⛔, la resolución no puede quedarse en su cabeza. El gate de fase 05 exige que todo ⛔ resuelto tenga su `_arnes/verify/casos/<seccion>.md` (plantilla `caso-de-estudio.md`): qué intentó el constructor, qué exigió el auditor, por qué no convergieron, cuál era la causa raíz, cuál fue la solución humana, y **cómo detectarlo antes** (¿nuevo ítem de checklist? ¿nuevo check en un script? ¿nueva referencia?).
+
+**Cosecha (fase 05):** `node arnes/scripts/harvest.mjs` agrega `ciclos.jsonl` + `casos/` y produce `_arnes/verify/resumen-ciclos.md`: categorías de fallo más frecuentes, secciones que necesitaron 2 ciclos, ⛔ y sus causas raíz, y una lista de **candidatos a learning** que se anexan a `LEARNINGS.md` del paquete. El humano no arranca de cero: lee el resumen, no los logs.
+
 ## 10. Modos: clon vs inspiración
 
 `config.json.MODO`, consultado por fases 02/03/04:
@@ -169,12 +195,26 @@ Fusionar en `referencias/`: las 18 lecciones de `.agents/skills/clonador-de-web/
 (d) un solo idioma (español) y terminología consistente;
 (e) referencias a UN nivel de profundidad desde SKILL.md/fases (sin cadenas ref→ref).
 
-## 12. Anti-degradación
+## 12. Anti-degradación y ciclo de mejora del arnés
 
-- `evals/golden-site/`: sitio estático pequeño en el repo + `esperado.md`. Tras cualquier cambio al arnés se corre el flujo sobre el golden y se compara. Si no mejora o empeora, el cambio no entra.
-- Aprendizajes: proyecto → `LEARNINGS.md` (staging) → promoción a fases/referencias SOLO tras pasar el eval. Generalizar siempre ("los sitios Wix necesitan networkidle"), nunca hardcodear el hack del cliente.
+El ciclo completo, de proyecto a versión nueva del arnés:
+
+```
+proyecto real → ciclos.jsonl + casos/ (§9bis)
+             → harvest.mjs → resumen-ciclos.md
+             → candidatos a LEARNINGS.md (staging del paquete)
+             → SESIÓN DE MEJORA: se leen resumen + learnings, se proponen cambios
+               (nueva referencia / nuevo ítem de checklist / nuevo check en script)
+             → eval golden ANTES y DESPUÉS del cambio
+             → si mejora: se promueve, versión nueva del arnés (git tag) → `npx update` la lleva a todos los proyectos
+             → si no mejora: se descarta o se reformula
+```
+
+- `evals/golden-site/`: sitio estático pequeño en el repo + `esperado.md`. Ningún cambio al arnés entra sin pasar por él.
+- **Jerarquía de promoción de un learning** (de más a menos valioso): (1) check nuevo en un script — el error se vuelve imposible; (2) ítem nuevo en la checklist de una fase — el error se detecta antes; (3) referencia nueva en `referencias/` + INDEX — el error se resuelve más rápido. Aspirar siempre al nivel más alto posible: mover el aprendizaje a código, no a prosa.
+- Generalizar siempre ("los sitios Wix necesitan networkidle"), nunca hardcodear el hack del cliente.
 - Poda en cada release: "¿quitar esta línea causaría errores?" Si no, fuera.
-- Todo versionado en git: diff y revert posibles.
+- Todo versionado en git: diff y revert posibles; los proyectos existentes reciben la mejora con `npx … update` sin perder su estado.
 
 ## 13. Migración (en el proyecto botrust)
 
@@ -199,3 +239,5 @@ Fusionar en `referencias/`: las 18 lecciones de `.agents/skills/clonador-de-web/
 5. En modo inspiración, el gate de fase 03 rechaza copy literal del original (probar el camino negativo).
 6. Cero menciones a botrust/seniornest fuera de `examples/casebooks/`.
 7. SKILL.md < 100 líneas; cada archivo de fase < 150 líneas; validación `skills-ref validate` (o equivalente estructural) PASS.
+8. Tras el eval golden, `ciclos.jsonl` contiene una línea por cada ciclo de auditoría ocurrido y `harvest.mjs` genera `resumen-ciclos.md` sin errores.
+9. Camino negativo de mejora: un ⛔ sin caso de estudio bloquea el gate de fase 05.
