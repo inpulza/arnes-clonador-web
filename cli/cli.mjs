@@ -103,8 +103,8 @@ function doctor() {
   };
   check(Number(process.versions.node.split('.')[0]) >= 20,
     `node ${process.versions.node}`, `node ${process.versions.node} < 20`, 'Instala Node 20+ (nvm install 20)');
-  // NOTA: Task 13 amplía esta lista con arnes/SKILL.md y arnes/plantillas/prompt-auditor.md
-  for (const f of ['arnes/scripts/gate.mjs', 'arnes/scripts/capture.mjs', 'arnes/plantillas/LEDGER.md'])
+  for (const f of ['arnes/SKILL.md', 'arnes/scripts/gate.mjs', 'arnes/scripts/capture.mjs',
+    'arnes/plantillas/LEDGER.md', 'arnes/plantillas/prompt-auditor.md', 'arnes/plantillas/audit-report.md'])
     check(existsSync(join(destino, f)), `existe ${f}`, `falta ${f}`, 'npx arnes-clonador-web init (o update)');
   if (existsSync(join(destino, '_arnes'))) {
     for (const f of ['_arnes/config.json', '_arnes/LEDGER.md', '_arnes/BITACORA.md', '_arnes/DECISIONES.md'])

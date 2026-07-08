@@ -17,7 +17,8 @@ test('init crea arnes/, _arnes/ y adaptadores', () => {
   const dir = mkdtempSync(join(tmpdir(), 'cli-'));
   const r = correr(dir, ['init', ...FLAGS]);
   assert.equal(r.code, 0, r.out);
-  for (const f of ['arnes/scripts/gate.mjs', 'arnes/plantillas/LEDGER.md',
+  for (const f of ['arnes/SKILL.md', 'arnes/scripts/gate.mjs', 'arnes/plantillas/LEDGER.md',
+    'arnes/plantillas/prompt-auditor.md',
     '_arnes/config.json', '_arnes/LEDGER.md', '_arnes/BITACORA.md', '_arnes/DECISIONES.md',
     'CLAUDE.md', 'AGENTS.md', 'GEMINI.md', '.cursorrules', '.windsurf/rules/arnes-clonador-web.md'])
     assert.ok(existsSync(join(dir, f)), `falta ${f}`);
