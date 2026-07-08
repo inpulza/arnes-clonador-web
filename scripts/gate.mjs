@@ -98,20 +98,26 @@ if (fase >= 3 && ledger && cfg) {
     const rutaTexto = join(dir, 'captura', 'texto.txt');
     const texto = existsSync(rutaTexto) ? readFileSync(rutaTexto, 'utf8') : '';
     const frases = texto.split(/[\n.!?]+/).map(f => f.trim()).filter(f => f.split(/\s+/).length >= 8);
-    const cuerpo = existsSync(cfg.SRC_DIR)
+    const hayFuente = existsSync(cfg.SRC_DIR);
+    check(hayFuente, `SRC_DIR encontrado (${cfg.SRC_DIR})`,
+      `SRC_DIR no existe: ${cfg.SRC_DIR}`,
+      'Configura SRC_DIR en _arnes/config.json apuntando a la carpeta del código del clon — sin ella no se puede verificar copy ni assets');
+    const cuerpo = hayFuente
       ? listarArchivos(cfg.SRC_DIR)
           .filter(f => /\.(tsx?|jsx?|html?|css|astro|vue|svelte)$/.test(f))
           .map(f => readFileSync(f, 'utf8')).join('\n')
       : '';
-    const copiadas = frases.filter(f => cuerpo.includes(f));
-    check(!copiadas.length, 'modo inspiración: sin copy literal del original',
-      `modo inspiración: ${copiadas.length} frase(s) copiadas literalmente del original`,
-      `Reescribe con el copy del cliente. Primera: "${copiadas[0]?.slice(0, 90)}…"`);
-    let host = '';
-    try { host = new URL(cfg.TARGET_URL).host; } catch { /* sin host */ }
-    if (host) check(!cuerpo.includes(host), 'sin assets hotlinkeados del original',
-      `hay referencias a ${host} dentro de ${cfg.SRC_DIR}`,
-      'Descarga los assets sustituidos y sírvelos localmente');
+    if (hayFuente) {
+      const copiadas = frases.filter(f => cuerpo.includes(f));
+      check(!copiadas.length, 'modo inspiración: sin copy literal del original',
+        `modo inspiración: ${copiadas.length} frase(s) copiadas literalmente del original`,
+        `Reescribe con el copy del cliente. Primera: "${copiadas[0]?.slice(0, 90)}…"`);
+      let host = '';
+      try { host = new URL(cfg.TARGET_URL).host; } catch { /* sin host */ }
+      if (host) check(!cuerpo.includes(host), 'sin assets hotlinkeados del original',
+        `hay referencias a ${host} dentro de ${cfg.SRC_DIR}`,
+        'Descarga los assets sustituidos y sírvelos localmente');
+    }
   }
 }
 
@@ -126,9 +132,9 @@ if (fase >= 4 && ledger && cfg) {
       fallos++; continue;
     }
     check(/\b(AUDIT_PASS|REAUDIT_PASS)\b/.test(readFileSync(rutaAudit, 'utf8')),
-      `auditoría ${s.id} firmada con PASS`,
-      `auditoría ${s.id} sin AUDIT_PASS/REAUDIT_PASS`,
-      'Solo el auditor firma el PASS. Si falló 2 veces: estado ⛔ y decide el humano');
+      `auditoría ${s.id} firmada`,
+      `auditoría ${s.id} sin firma válida del auditor`,
+      'La firma la emite SOLO el auditor al final de su procedimiento (arnes/fases/04-verify.md). Si falló 2 veces: estado ⛔ y decide el humano');
     for (const vp of cfg.VIEWPORTS) {
       const r = jsonValido(`verify/${s.id}-diff-${vp}.json`,
         `node arnes/scripts/diff-visual.mjs <original> <clon> --json=_arnes/verify/${s.id}-diff-${vp}.json`);
@@ -140,10 +146,10 @@ if (fase >= 4 && ledger && cfg) {
 
 // ---- fase 5: cierre ----
 if (fase >= 5 && ledger) {
-  const abiertas = ledger.secciones.filter(s => ['🔧', '🔎'].includes(s.estado));
-  check(!abiertas.length, 'sin secciones abiertas',
-    `secciones abiertas: ${abiertas.map(s => s.id).join(', ')}`,
-    'Termínalas o márcalas ⛔ con decisión humana documentada');
+  const abiertas = ledger.secciones.filter(s => ['⬜', '🔧', '🔎'].includes(s.estado));
+  check(!abiertas.length, 'sin secciones pendientes ni abiertas',
+    `secciones sin cerrar: ${abiertas.map(s => `${s.id} ${s.estado}`).join(', ')}`,
+    'Construye las ⬜, termina las 🔧/🔎, o márcalas ⛔ con decisión humana documentada');
   archivo('verify/resumen-ciclos.md', 'node arnes/scripts/harvest.mjs');
   const an = analizarCiclos(dir);
   check(!an.casosFaltantes.length, 'todos los ⛔ tienen caso de estudio',

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -117,4 +117,23 @@ test('fase 5: ⛔ resuelto sin caso de estudio → FAIL; con caso → PASS', () 
 
 test('fase 5 completa con fixture → PASS', () => {
   assert.equal(correr(5, fixture().dir).code, 0);
+});
+
+test('fase 5: sección ⬜ jamás construida bloquea el cierre', () => {
+  const { dir } = fixture();
+  const ledger = readFileSync(join(dir, 'LEDGER.md'), 'utf8');
+  writeFileSync(join(dir, 'LEDGER.md'), ledger + '| faq | Preguntas | ⬜ | spec/hero.md | - | - |\n');
+  const r = correr(5, dir);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /sin cerrar/);
+});
+
+test('fase 3 inspiracion: SRC_DIR inexistente falla en vez de pasar en vacío', () => {
+  const { raiz, dir } = fixture({ modo: 'inspiracion' });
+  const cfg = JSON.parse(readFileSync(join(dir, 'config.json'), 'utf8'));
+  cfg.SRC_DIR = join(raiz, 'no-existe');
+  writeFileSync(join(dir, 'config.json'), JSON.stringify(cfg));
+  const r = correr(3, dir);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /SRC_DIR no existe/);
 });
