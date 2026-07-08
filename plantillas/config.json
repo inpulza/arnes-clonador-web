@@ -1,0 +1,9 @@
+{
+  "TARGET_URL": "",
+  "MODO": "inspiracion",
+  "STACK": "nextjs-tailwind",
+  "VIEWPORTS": [390, 768, 1440],
+  "UMBRAL_DIFF": 3,
+  "SRC_DIR": "src",
+  "BUILD_CMD": "npm run build"
+}
